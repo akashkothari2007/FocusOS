@@ -34,20 +34,47 @@ function formatHour(h) {
   return `${h - 12}pm`;
 }
 
-function getBlockStyle(session, nowMs) {
+// Split a session into per-day visual segments for cross-midnight rendering.
+// Each segment has { ...session, _segStart, _segEnd, _segDay } where
+// _segStart/_segEnd are Date objects clamped to the day boundaries.
+function getSessionSegments(session, nowMs) {
   const start = new Date(session.started_at);
-  const startMin = start.getHours() * 60 + start.getMinutes();
+  const end = session.ended_at ? new Date(session.ended_at) : new Date(nowMs);
+  const segments = [];
 
-  let endMin;
-  if (session.ended_at) {
-    const end = new Date(session.ended_at);
-    endMin = end.getHours() * 60 + end.getMinutes();
-  } else {
-    const now = new Date(nowMs);
-    endMin = now.getHours() * 60 + now.getMinutes();
+  // Walk day by day from start to end
+  let cursor = new Date(start);
+  while (true) {
+    const dayStr = toLocalDateStr(cursor);
+    const dayStart = new Date(dayStr + 'T00:00:00');
+    const dayEnd = new Date(dayStr + 'T00:00:00');
+    dayEnd.setDate(dayEnd.getDate() + 1);
+
+    const segStart = cursor > dayStart ? cursor : dayStart;
+    const segEnd = end < dayEnd ? end : dayEnd;
+
+    if (segEnd > segStart) {
+      segments.push({
+        ...session,
+        _segDay: dayStr,
+        _segStart: segStart,
+        _segEnd: segEnd,
+        _key: `${session.id}-${dayStr}`,
+      });
+    }
+
+    if (end <= dayEnd) break;
+    cursor = dayEnd;
   }
+  return segments;
+}
 
-  const durationMins = endMin - startMin;
+function getBlockStyle(segment) {
+  const startMin = segment._segStart.getHours() * 60 + segment._segStart.getMinutes();
+  const endMin = segment._segEnd.getHours() * 60 + segment._segEnd.getMinutes();
+  // If segment ends exactly at midnight (next day boundary), show full day
+  const effectiveEnd = (endMin === 0 && segment._segEnd > segment._segStart) ? 24 * 60 : endMin;
+  const durationMins = effectiveEnd - startMin;
   return {
     top: startMin,
     height: Math.max(4, durationMins),
@@ -281,8 +308,9 @@ export default function Calendar({ activeSession, setActiveSession }) {
           <div className={`cal-columns${isMobile ? ' cal-columns--single' : ''}`}>
             {displayDays.map((dayStr) => {
               const isToday = dayStr === todayStr;
-              const daySessions = sessions.filter(
-                (s) => toLocalDateStr(new Date(s.started_at)) === dayStr
+              // Build segments for all sessions that overlap this day
+              const daySegments = sessions.flatMap(
+                (s) => getSessionSegments(s, nowMs).filter((seg) => seg._segDay === dayStr)
               );
 
               return (
@@ -294,20 +322,20 @@ export default function Calendar({ activeSession, setActiveSession }) {
                     {isToday && (
                       <div className="cal-now-line" style={{ top: nowLinePx }} />
                     )}
-                    {daySessions.map((s) => {
-                      const color = sessionColor(s);
-                      const { top, height, showTitle } = getBlockStyle(s, nowMs);
-                      const isActive = activeSession?.sessionId === s.id;
+                    {daySegments.map((seg) => {
+                      const color = sessionColor(seg);
+                      const { top, height, showTitle } = getBlockStyle(seg);
+                      const isActive = activeSession?.sessionId === seg.id;
                       return (
                         <div
-                          key={s.id}
+                          key={seg._key}
                           className={`cal-block${isActive ? ' is-active' : ''}`}
                           style={{ top, height, background: color }}
-                          onClick={(e) => handleBlockClick(e, s)}
+                          onClick={(e) => handleBlockClick(e, seg)}
                         >
                           {showTitle && (
                             <span className="cal-block-title">
-                              {s.todo_title || s.title || 'Session'}
+                              {seg.todo_title || seg.title || 'Session'}
                             </span>
                           )}
                         </div>

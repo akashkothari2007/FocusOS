@@ -45,17 +45,22 @@ function formatHour(h) {
   return `${h - 12}p`;
 }
 
-function getBlockStyle(session, nowMs) {
+// Clamp a session to a single day's boundaries for correct cross-midnight rendering.
+function getBlockStyle(session, nowMs, viewDate) {
   const start = new Date(session.started_at);
-  const startMin = start.getHours() * 60 + start.getMinutes();
-  let endMin;
-  if (session.ended_at) {
-    const end = new Date(session.ended_at);
-    endMin = end.getHours() * 60 + end.getMinutes();
-  } else {
-    const now = new Date(nowMs);
-    endMin = now.getHours() * 60 + now.getMinutes();
-  }
+  const end = session.ended_at ? new Date(session.ended_at) : new Date(nowMs);
+
+  const dayStart = new Date(viewDate + 'T00:00:00');
+  const dayEnd = new Date(viewDate + 'T00:00:00');
+  dayEnd.setDate(dayEnd.getDate() + 1);
+
+  const clampedStart = start < dayStart ? dayStart : start;
+  const clampedEnd = end > dayEnd ? dayEnd : end;
+
+  const startMin = clampedStart.getHours() * 60 + clampedStart.getMinutes();
+  const endMin = clampedEnd > dayEnd ? 24 * 60
+    : (clampedEnd.getHours() === 0 && clampedEnd.getMinutes() === 0 && clampedEnd > clampedStart) ? 24 * 60
+    : clampedEnd.getHours() * 60 + clampedEnd.getMinutes();
   const durationMins = endMin - startMin;
   return {
     top: startMin * PPM,
@@ -269,7 +274,8 @@ export default function TodayStrip({ activeSession, setActiveSession }) {
               {isToday && activeSession && !activeInList && (() => {
                 const { top, height, showTitle } = getBlockStyle(
                   { started_at: activeSession.startedAt, ended_at: null },
-                  nowMs
+                  nowMs,
+                  viewDate
                 );
                 return (
                   <div
@@ -285,7 +291,7 @@ export default function TodayStrip({ activeSession, setActiveSession }) {
               {sessions.map((s) => {
                 const color = sessionColor(s);
                 const isActive = activeSession?.sessionId === s.id;
-                const { top, height, showTitle } = getBlockStyle(s, nowMs);
+                const { top, height, showTitle } = getBlockStyle(s, nowMs, viewDate);
                 return (
                   <div
                     key={s.id}

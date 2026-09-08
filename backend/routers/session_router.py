@@ -326,10 +326,11 @@ def get_today_sessions(start: str = Query(...), end: str = Query(...)):
                 SELECT s.*, COALESCE(s.title, t.title) AS todo_title
                 FROM sessions s
                 LEFT JOIN todos t ON t.id = s.todo_id
-                WHERE s.started_at >= %s AND s.started_at < %s
+                WHERE s.started_at < %s
+                  AND (s.ended_at > %s OR s.ended_at IS NULL)
                 ORDER BY s.started_at ASC;
                 """,
-                (start, end)
+                (end, start)
             )
             rows = cur.fetchall()
     return {"sessions": rows}
@@ -345,10 +346,11 @@ def get_week_sessions(start: str = Query(...), end: str = Query(...)):
                 SELECT s.*, COALESCE(s.title, t.title) AS todo_title
                 FROM sessions s
                 LEFT JOIN todos t ON t.id = s.todo_id
-                WHERE s.started_at >= %s AND s.started_at < %s
+                WHERE s.started_at < %s
+                  AND (s.ended_at > %s OR s.ended_at IS NULL)
                 ORDER BY s.started_at ASC;
                 """,
-                (start, end)
+                (end, start)
             )
             rows = cur.fetchall()
     return {"sessions": rows}
