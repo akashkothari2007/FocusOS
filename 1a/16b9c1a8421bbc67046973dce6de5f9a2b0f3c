@@ -1,0 +1,14 @@
+testfrontend/src/pages/Todos.jsx
+  h_c7d226bf77d846 275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1a16b9c1a8421bbc67046973dce6de5f9a2b0f3c",
+  "prompts": {},
+  "humans": {
+    "h_c7d226bf77d846": {
+      "author": "Akash Kothari <akash@kotharigroup.com>"
+    }
+  }
+}
