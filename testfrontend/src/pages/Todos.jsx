@@ -272,9 +272,7 @@ export default function Todos({ activeSession, setActiveSession }) {
         <NewsDigest />
         </>}
       </div>
-      <aside className="todos-sidebar">
-        <HabitTracker />
-      </aside>
+      
     </div>
   );
 }
