@@ -81,6 +81,23 @@ function handleBulletKeys(e) {
     const insert = '  ';
     const newValue = value.slice(0, selectionStart) + insert + value.slice(selectionEnd);
     setNativeValue(ta, newValue, selectionStart + 2);
+    return;
+  }
+
+  // Cmd+Shift+X — toggle ~~strikethrough~~ on current line
+  if (e.key === 'x' && e.metaKey && e.shiftKey) {
+    e.preventDefault();
+    const lineContent = line;
+    const end = lineEnd === -1 ? value.length : lineEnd;
+    let newLine;
+    if (lineContent.startsWith('~~') && lineContent.endsWith('~~')) {
+      newLine = lineContent.slice(2, -2);
+    } else {
+      newLine = `~~${lineContent}~~`;
+    }
+    const newValue = value.slice(0, lineStart) + newLine + value.slice(end);
+    const newPos = lineStart + newLine.length;
+    setNativeValue(ta, newValue, newPos);
   }
 }
 
