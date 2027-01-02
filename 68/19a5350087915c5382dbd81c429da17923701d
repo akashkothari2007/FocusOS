@@ -1,0 +1,19 @@
+testfrontend/src/components/DailyPlan.jsx
+  s_79012dbff204db::t_bd0f45f252db6f 84-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6819a5350087915c5382dbd81c429da17923701d",
+  "prompts": {},
+  "sessions": {
+    "s_79012dbff204db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "588deabc-85ff-4455-a2d7-824ed6760390",
+        "model": "claude-opus-4-6"
+      },
+      "human_author": "Akash Kothari <akash@kotharigroup.com>"
+    }
+  }
+}
